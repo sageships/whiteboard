@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Whiteboard | Teaching Tool</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 12px 24px;
+      border-radius: 50px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      z-index: 100;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-group label {
+      font-size: 12px;
+      color: #666;
+      font-weight: 500;
+    }
+
+    .color-picker {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .color-picker::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .color-picker::-webkit-color-swatch {
+      border: 2px solid #ddd;
+      border-radius: 50%;
+    }
+
+    .preset-colors {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-color {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #ddd;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .preset-color:hover {
+      transform: scale(1.1);
+    }
+
+    .preset-color.active {
+      border-color: #333;
+      transform: scale(1.15);
+    }
+
+    .thickness-slider {
+      width: 100px;
+      height: 6px;
+      -webkit-appearance: none;
+      background: #ddd;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .thickness-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      background: #333;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .thickness-value {
+      font-size: 12px;
+      color: #333;
+      min-width: 30px;
+      text-align: center;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .btn-tool {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .btn-tool:hover {
+      background: #e0e0e0;
+    }
+
+    .btn-tool.active {
+      background: #333;
+      color: white;
+    }
+
+    .btn-clear {
+      background: #ff4757;
+      color: white;
+    }
+
+    .btn-clear:hover {
+      background: #ff3344;
+    }
+
+    .btn-undo {
+      background: #5352ed;
+      color: white;
+    }
+
+    .btn-undo:hover {
+      background: #4241d4;
+    }
+
+    .divider {
+      width: 1px;
+      height: 30px;
+      background: #ddd;
+    }
+
+    #canvas {
+      display: block;
+      cursor: crosshair;
+    }
+
+    .bg-selector {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 10px 20px;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .bg-option {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid #ddd;
+      transition: transform 0.15s;
+    }
+
+    .bg-option:hover {
+      transform: scale(1.1);
+    }
+
+    .bg-option.active {
+      border-color: #333;
+    }
+
+    .bg-white { background: #ffffff; }
+    .bg-black { background: #1a1a2e; }
+    .bg-green { background: #2d5a27; }
+    .bg-grid { 
+      background: #ffffff;
+      background-image: 
+        linear-gradient(#e0e0e0 1px, transparent 1px),
+        linear-gradient(90deg, #e0e0e0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .shortcut-hint {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    @media (max-width: 900px) {
+      .toolbar {
+        padding: 10px 16px;
+        gap: 12px;
+      }
+      
+      .preset-colors {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <div class="preset-colors">
+        <div class="preset-color active" style="background: #ffffff" data-color="#ffffff"></div>
+        <div class="preset-color" style="background: #ff4757" data-color="#ff4757"></div>
+        <div class="preset-color" style="background: #ffa502" data-color="#ffa502"></div>
+        <div class="preset-color" style="background: #2ed573" data-color="#2ed573"></div>
+        <div class="preset-color" style="background: #1e90ff" data-color="#1e90ff"></div>
+        <div class="preset-color" style="background: #a55eea" data-color="#a55eea"></div>
+      </div>
+      <input type="color" class="color-picker" id="colorPicker" value="#ffffff">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="toolbar-group">
+      <label>Size</label>
+      <input type="range" class="thickness-slider" id="thickness" min="1" max="50" value="4">
+      <span class="thickness-value" id="thicknessValue">4px</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="toolbar-group">
+      <button class="btn btn-tool active" id="penBtn">✏️ Pen</button>
+      <button class="btn btn-tool" id="eraserBtn">🧹 Eraser</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="btn btn-undo" id="undoBtn">↩️ Undo</button>
+    <button class="btn btn-clear" id="clearBtn">🗑️ Clear</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <div class="bg-selector">
+    <span style="font-size: 12px; color: #666;">Background:</span>
+    <div class="bg-option bg-black active" data-bg="#1a1a2e"></div>
+    <div class="bg-option bg-white" data-bg="#ffffff"></div>
+    <div class="bg-option bg-green" data-bg="#2d5a27"></div>
+    <div class="bg-option bg-grid" data-bg="grid"></div>
+  </div>
+
+  <div class="shortcut-hint">
+    Press <b>C</b> to clear • <b>Z</b> to undo • <b>E</b> for eraser • <b>P</b> for pen
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // State
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let currentColor = '#ffffff';
+    let currentThickness = 4;
+    let isEraser = false;
+    let history = [];
+    let currentBg = '#1a1a2e';
+
+    // Setup canvas
+    function setupCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      redrawCanvas();
+    }
+
+    function redrawCanvas() {
+      // Draw background
+      if (currentBg === 'grid') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#e0e0e0';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 20) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 20) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = currentBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      
+      // Redraw history
+      history.forEach(stroke => {
+        if (stroke.length < 2) return;
+        ctx.beginPath();
+        ctx.strokeStyle = stroke[0].color;
+        ctx.lineWidth = stroke[0].thickness;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) {
+          ctx.lineTo(stroke[i].x, stroke[i].y);
+        }
+        ctx.stroke();
+      });
+    }
+
+    let currentStroke = [];
+
+    function startDrawing(e) {
+      isDrawing = true;
+      const pos = getPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+      currentStroke = [{ 
+        x: pos.x, 
+        y: pos.y, 
+        color: isEraser ? currentBg : currentColor,
+        thickness: isEraser ? currentThickness * 3 : currentThickness
+      }];
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      
+      const pos = getPos(e);
+      
+      ctx.beginPath();
+      ctx.strokeStyle = isEraser ? currentBg : currentColor;
+      ctx.lineWidth = isEraser ? currentThickness * 3 : currentThickness;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      
+      currentStroke.push({ 
+        x: pos.x, 
+        y: pos.y, 
+        color: isEraser ? currentBg : currentColor,
+        thickness: isEraser ? currentThickness * 3 : currentThickness
+      });
+      
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function stopDrawing() {
+      if (isDrawing && currentStroke.length > 0) {
+        history.push(currentStroke);
+        currentStroke = [];
+      }
+      isDrawing = false;
+    }
+
+    function getPos(e) {
+      if (e.touches) {
+        return {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY
+        };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    // Event listeners
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+
+    // Touch support
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      startDrawing(e);
+    });
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      draw(e);
+    });
+    canvas.addEventListener('touchend', stopDrawing);
+
+    // Color picker
+    document.getElementById('colorPicker').addEventListener('input', (e) => {
+      currentColor = e.target.value;
+      updatePresetColors();
+    });
+
+    // Preset colors
+    document.querySelectorAll('.preset-color').forEach(el => {
+      el.addEventListener('click', () => {
+        currentColor = el.dataset.color;
+        document.getElementById('colorPicker').value = currentColor;
+        updatePresetColors();
+      });
+    });
+
+    function updatePresetColors() {
+      document.querySelectorAll('.preset-color').forEach(el => {
+        el.classList.toggle('active', el.dataset.color === currentColor);
+      });
+    }
+
+    // Thickness
+    document.getElementById('thickness').addEventListener('input', (e) => {
+      currentThickness = parseInt(e.target.value);
+      document.getElementById('thicknessValue').textContent = currentThickness + 'px';
+    });
+
+    // Tools
+    document.getElementById('penBtn').addEventListener('click', () => {
+      isEraser = false;
+      document.getElementById('penBtn').classList.add('active');
+      document.getElementById('eraserBtn').classList.remove('active');
+      canvas.style.cursor = 'crosshair';
+    });
+
+    document.getElementById('eraserBtn').addEventListener('click', () => {
+      isEraser = true;
+      document.getElementById('eraserBtn').classList.add('active');
+      document.getElementById('penBtn').classList.remove('active');
+      canvas.style.cursor = 'cell';
+    });
+
+    // Clear
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      history = [];
+      redrawCanvas();
+    });
+
+    // Undo
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (history.length > 0) {
+        history.pop();
+        redrawCanvas();
+      }
+    });
+
+    // Background
+    document.querySelectorAll('.bg-option').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.bg-option').forEach(o => o.classList.remove('active'));
+        el.classList.add('active');
+        currentBg = el.dataset.bg;
+        redrawCanvas();
+      });
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'c' || e.key === 'C') {
+        history = [];
+        redrawCanvas();
+      }
+      if (e.key === 'z' || e.key === 'Z') {
+        if (history.length > 0) {
+          history.pop();
+          redrawCanvas();
+        }
+      }
+      if (e.key === 'e' || e.key === 'E') {
+        document.getElementById('eraserBtn').click();
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        document.getElementById('penBtn').click();
+      }
+    });
+
+    // Setup
+    setupCanvas();
+    window.addEventListener('resize', setupCanvas);
+  </script>
+</body>
+</html>

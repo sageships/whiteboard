@@ -1,0 +1,8 @@
+{
+  "name": "whiteboard",
+  "version": "1.0.0",
+  "description": "Simple whiteboard for teaching",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
